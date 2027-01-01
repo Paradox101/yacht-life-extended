@@ -1,0 +1,126 @@
+# Leonida Yachts
+
+![Leonida Yachts: the CB69, the Dibnah and the Yakuruna at dusk](images/cover.jpg)
+
+A GTA VI story mode mod that gives Jason and Lucia a yacht to live on. Buy one on your phone, sail it yourself or let a captain do it, and sleep, cook, watch TV and change clothes aboard.
+
+![Overview of all features](images/features.jpg)
+
+## What you can do
+
+### The captain
+- **Sails for you.** Hire one by phone, set a waypoint or pick a destination. The same captain, with a voice, stays aboard.
+- **Plans a route** around land, low bridges and other boats, and waits for bridges that open.
+- **Listens from anywhere aboard:** stop, sail on, slower, faster.
+- **Shows the course** as dots on your map, with distance, time and fuel needed.
+- **Moors neatly** along a quay. Save a home berth with *Make this home* and return with *Take us home*.
+- **Refuels on the way** when the tank will not last the trip.
+- **Finds swim and dive spots** and lowers the SeaShark.
+- **Brings the yacht to you** when you are standing on shore.
+
+### Life aboard
+- **Phone app:** everything about your yacht in four tabs: trip, places, aboard and yacht.
+- **Seats:** chairs, couches and loungers work, also while sailing.
+- **Partner:** joins you on the couch or in bed, and keeps busy on deck.
+- **Sleeping:** the game's own bed scene in a double bed (Dibnah and Yakuruna), with the alarm, your phone and the TV within reach.
+- **TV:** stays on while you walk, sit or sail. Five channels with sound.
+- **Music:** a radio on board, and speakers you can place around the boat.
+- **Wardrobe:** the game's own clothes menu, on board.
+- **Cooking and drinks** at the hob, a grill or a bar.
+- **Mood lights** that come on in the evening.
+
+### Your yacht
+- **Three yachts:** the Dibnah, the CB69 and the Yakuruna, one at a time. Selling pays back 80% of the price.
+- **Thrusters:** move sideways to moor, with sound and foam beside the hull.
+- **Interior editor:** furnish the yacht from a top-down view. Your layout is kept.
+- **Fuel:** a tank that is remembered, and paid refuelling at boat pumps.
+- **Mod shop** at the pumps, including the name on the stern. Your look is kept.
+- **Start screen:** choose where you begin, such as the yacht, a home or where you last slept. Off by default: turn it on under *Yacht* in the phone app. Also knows the camper of Immersive Camping.
+- **Safer saves:** the position is kept under way, and a yacht that vanishes comes back for free.
+
+## Pictures
+
+| | |
+| --- | --- |
+| ![The three yachts from the side, with the skyline](images/skyline.jpg) | ![The three yachts at sunset](images/sunset.jpg) |
+| ![The sterns at night, with the lights on](images/night.jpg) | ![The aft deck of the Dibnah at night](images/deck-night.jpg) |
+| ![The captain on the bow at night](images/captain-night.jpg) | ![A bed in the saloon at night](images/bedroom-night.jpg) |
+
+![The phone app: trip, places, aboard and buying a yacht](images/phone-app.png)
+
+The furniture in the pictures was placed with the interior editor.
+
+## Requirements
+
+- GTA VI story mode **1.0.2.1**
+- **VISE Luau**
+- Optional: **Homestead**, for your homes on the start screen
+- Optional: **Immersive Camping**, which works alongside this mod
+
+## Languages
+
+The mod follows the language of the game: English, French, German, Italian, Spanish (Spain and Mexico), Portuguese (Brazil), Polish, Russian, Korean, Japanese and Chinese (simplified and traditional). In Korean, Japanese and Chinese the mod shop, interior editor and start screen stay English, because the script host has no letters for them.
+
+The translations have not been checked by native speakers. Corrections are welcome: change a line in `scripts/lib/yl_words.luau`. New letters in the phone app need `tools/letters.py`.
+
+## Install
+
+1. Back up your save and close the game.
+2. Download the zip from the [latest release](https://github.com/Paradox101/leonida-yachts/releases/latest) and unpack it.
+3. Run the installer with your game folder:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File install.ps1 -Game "C:\Path\To\Game"
+   ```
+   It copies the scripts to `native\scripts` and puts the files it replaces in `backup\`.
+4. The plugins (`.asi`) are only installed while the game is closed. If the script says it skipped them, close the game and run it again.
+5. Start story mode and open **Leonida Yachts** on your phone.
+
+Already have an earlier version? Install over it: you keep your yacht.
+
+## Controls
+
+| Action | Where |
+| --- | --- |
+| Hire the captain, choose a destination, bring the yacht | Phone > Leonida Yachts |
+| Another captain, sell, other yachts | Phone > Leonida Yachts > *Yacht* |
+| Talk to the captain | **E** near the captain; the prompt shows the button elsewhere |
+| Move the yacht sideways | At the helm, nearly still: hold **1** or **LB** (port), **2** or **RB** (starboard). Steering keeps working |
+| Edit the interior | Phone > Leonida Yachts > *Aboard* > *Edit interior* |
+| TV on, next channel | Look at it, **F** or **Y** |
+| TV off | Hold the same button |
+| Refuel, mod shop | Moor at a boat pump and follow the prompt |
+
+## Known limits
+
+- Tested on one PC and one game version. Keep a backup of your save.
+- The route planner, quay mooring, swim spots and cooking are new and have had little testing in the game.
+- On the CB69 you sleep outside, on a day bed on the upper deck. It has no pillows, so the game's own bed scene does not play there: lie down and choose *Sleep until 07:00*.
+- On the Yakuruna the bed takes the place of the starboard sofa.
+- The wardrobe has only been tested together with Immersive Camping. Without it the mod uses its own way in, which has not been tried in the game.
+- Only English has been seen in the game itself; the other languages were checked outside it.
+- Reloading scripts while the game runs can cause a short hitch.
+
+## For developers
+
+| Path | Contents |
+| --- | --- |
+| `scripts/yacht_life.luau` | Main script |
+| `scripts/lib/yl_*` | Its modules |
+| `scripts/jacht_*` | Interior editor, fuel and mod shop |
+| `scripts/slaapplek*` | Start screen |
+| `plugins/` | Plugins, with their source |
+| `tools/` | Makes the pictures of the phone app and the furniture |
+| `tests/` | Tests that run outside the game |
+
+Some file names and comments are Dutch. Tests need [Luau](https://github.com/luau-lang/luau):
+
+```
+luau tests/kapitein.luau
+python tests/yacht_life.py path/to/luau
+```
+
+Files ending in `_in_game.luau` are for use in the game.
+
+## Credits
+
+See [CREDITS.md](CREDITS.md).
