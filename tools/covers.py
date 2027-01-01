@@ -26,14 +26,14 @@ def title(im,y,size,sub=None):
     if sub: text(ImageDraw.Draw(im),(76,y+200),sub,small,3,SOFT)
     return im
 photo=Image.open(sys.argv[1]).convert('RGB')
-# The cover: a little closer, lighter in the dark parts, darker sky behind the title.
-w,h=photo.size; k=.86; x0=int(w*(1-k)*.5); y0=int(h*(1-k)*.45)
+# The cover: a little lighter in the dark parts, darker water behind the title at the bottom (sites put their logo at the top).
+w,h=photo.size; k=.94; x0=int(w*(1-k)*.6); y0=int(h*(1-k)*.35)
 c=photo.crop((x0,y0,x0+int(w*k),y0+int(h*k))).resize((W,H),Image.LANCZOS)
-f=np.asarray(c).astype(float)/255; f=f+.85*f*(1-f)**2*2
-y=np.mgrid[0:H,0:W][0]; f*=(1-.5*np.clip(1-y/(H*.42),0,1)**.8)[...,None]
+f=np.asarray(c).astype(float)/255; f=f+.7*f*(1-f)**3*2
+y=np.mgrid[0:H,0:W][0]; f*=(1-.45*np.clip((y-H*.66)/(H*.2),0,1))[...,None]
 c=Image.fromarray((f.clip(0,1)*255).astype('uint8'))
-c=ImageEnhance.Contrast(ImageEnhance.Color(c).enhance(1.15)).enhance(1.05).filter(ImageFilter.UnsharpMask(2,60,3))
-title(c,84,188,'THREE YACHTS  /  YOUR OWN CAPTAIN  /  LIVE ABOARD').save('images/cover.jpg',quality=92)
+c=ImageEnhance.Contrast(ImageEnhance.Color(c).enhance(1.25)).enhance(1.05).filter(ImageFilter.UnsharpMask(2,60,3))
+title(c,762,188,'THREE YACHTS  /  YOUR OWN CAPTAIN  /  LIVE ABOARD').save('images/cover.jpg',quality=92)
 # The overview.
 y,x=np.mgrid[0:H,0:W]; a=np.asarray(photo.resize((W,H)).filter(ImageFilter.GaussianBlur(7))).astype(float)
 k=.55-.27*np.clip((y-120)/420,0,1); a=a*k[...,None]+np.array([20,10,28])*(1-k[...,None])*.9

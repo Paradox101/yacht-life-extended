@@ -1,6 +1,6 @@
 # Leonida Yachts
 
-![Leonida Yachts: the CB69, the Dibnah and the Yakuruna at dusk](images/cover.jpg)
+![Leonida Yachts: the Yakuruna, the Dibnah and the CB69 in front of the skyline at dusk](images/cover.jpg)
 
 A GTA VI story mode mod that gives Jason and Lucia a yacht to live on. Buy one on your phone, sail it yourself or let a captain do it, and sleep, cook, watch TV and change clothes aboard.
 
