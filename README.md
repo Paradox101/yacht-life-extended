@@ -100,6 +100,14 @@ Already have an earlier version? Install over it: you keep your yacht.
 - Only English has been seen in the game itself; the other languages were checked outside it.
 - Reloading scripts while the game runs can cause a short hitch.
 
+## Not working?
+
+- **No Leonida Yachts on your phone?** Look in `vise.log` for lines with `[Leonida Yachts]`. You should see `1.0.0 loaded` and `phone ready`. If not, run the installer again and check the game folder.
+- **No bed scene, wardrobe or start screen?** These need the `.asi` files in `native\plugins`. Plugins only load when the game starts, so restart it.
+- **The bed or wardrobe does nothing?** Let the yacht lie still first. Under way they are refused.
+- **Two buttons for the same thing?** Remove Yacht Life and Yacht Life: Extended. This mod replaces both.
+- **Found a bug or have an idea?** [Open an issue](https://github.com/Paradox101/leonida-yachts/issues/new/choose) and add the `[Leonida Yachts]` lines from the log.
+
 ## For developers
 
 | Path | Contents |

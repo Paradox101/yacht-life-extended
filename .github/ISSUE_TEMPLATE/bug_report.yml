@@ -1,0 +1,54 @@
+name: Something doesn't work
+description: Report a problem with Leonida Yachts
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting! First check [the help in the README](https://github.com/Paradox101/leonida-yachts#not-working) and try the [latest release](https://github.com/Paradox101/leonida-yachts/releases/latest).
+  - type: textarea
+    id: what
+    attributes:
+      label: What goes wrong?
+      description: What did you do, what happened, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of Leonida Yachts
+      description: "`vise.log` shows it: look for `[Leonida Yachts] ... loaded`"
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: input
+    id: port
+    attributes:
+      label: Which port do you play on, and which version?
+      placeholder: Tequila Native
+    validations:
+      required: true
+  - type: dropdown
+    id: yacht
+    attributes:
+      label: Which yacht?
+      options:
+        - Dibnah
+        - CB69
+        - Yakuruna
+        - No yacht yet
+  - type: input
+    id: place
+    attributes:
+      label: Where on the map, and where on the yacht?
+      placeholder: Moored at Vice Beach, at the bed
+  - type: textarea
+    id: log
+    attributes:
+      label: Lines from vise.log
+      description: "Paste the lines with `[Leonida Yachts]`, `[Yacht Interior]` or `wardrobe`, and any errors around them. Remove your Windows user name if it is in there."
+      render: text
+  - type: textarea
+    id: more
+    attributes:
+      label: Screenshots and other mods
+      description: Drag screenshots in here, and name other mods that change boats, clothes, sleeping or saves
