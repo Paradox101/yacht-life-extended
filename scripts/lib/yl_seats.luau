@@ -3,6 +3,7 @@
 -- hull, so they stay in their chair while the captain sails.
 local N=vise.native.call
 local F=require("yl_fleet")
+local function make()
 local S={}
 -- Seat height above the foot of the object, and the poses to try in turn.
 local chair={kind="sit",z=.46,reach=1.15,poses={0x3E5C6B0D,0xCE2530B4,0x1EDC8D07}} -- at a table, plain, armchair
@@ -248,6 +249,7 @@ function S.bench(h,p,now)
     end
     if best then
         for _,r in people do if r.h==h and F.distance(r.seat.x,r.seat.y,best.x,best.y)<.6 and math.abs(r.seat.floor-best.floor)<.8 then best=nil break end end
+        if best and S.others and S.others(best.x,best.y,best.floor) then best=nil end
     end
     return best
 end
@@ -272,6 +274,18 @@ local function place(r,now,x,y,z,hd)
     N("TASK::TASK_START_SCENARIO_IN_PLACE_HASH","h,u32,i32,b,u32,f32,b->",r.p,r.poses[r.try],-1,false,0,-1,false) -- no intro: some begin with a step aside
 end
 local begin
+-- Guests of a party: fixed to the yacht themselves a pose ends again and again under way (measured 2027-01-02),
+-- a seat of the game holds. So a guest only gets the latter: try again with the next pose, or give the place up.
+local function anew(r,now)
+    r.misses=(r.misses or 0)+1
+    if r.misses>8 then
+        vise.log(string.format("[Leonida Yachts] guest cannot sit at %.1f %.1f",r.seat.x,r.seat.y))
+        r.lost,r.start=true,now
+        return
+    end
+    r.how,r.try,r.direct,r.noPoint,r.tied=nil,r.try%#r.poses+1,true,nil,nil
+    begin(r,now)
+end
 -- The game's own way (what everybody ashore sits on): a scenario point, made fast to the yacht. Proven in game with the
 -- player on a yacht lying still (2026-12-29): walks up, sits down, 0.00 m off. No fixing and no holding the yacht still.
 local NOBODY=string.rep("\0",16)
@@ -309,12 +323,12 @@ local function unpoint(r)
 end
 local function pointAt(r,x,y,z,hd)
     if points.hull~=r.h then points,made,refusals,strays={hull=r.h},0,0,0 end
-    if refusals>=3 or (strays>=3 and F.speed(r.h)>1) then return end
+    if not S.party and (refusals>=3 or (strays>=3 and F.speed(r.h)>1)) then return end
     local pose=r.poses[r.try]
     local key=string.format("%08X %.2f %.2f %.2f %.2f %s",pose,x,y,z,hd,tostring(byWorld))
     local o=points[key]
     if there(o) then N("TASK::_SET_SCENARIO_POINT_ACTIVE","h,b->",o,true) return o end
-    if made>=80 then return end
+    if made>=(if S.party then 300 else 80) then return end
     made+=1
     o=N("TASK::CREATE_SCENARIO_POINT_HASH_ATTACHED_TO_ENTITY","h,h,u32,v3,f32,u64,f32,b->h",r.h,NOBODY,pose,x,y,z,if byWorld then F.heading(r.h)+hd else hd,0,0,false)
     if there(o) then
@@ -364,7 +378,7 @@ local function melt(all)
     if vise.native.handle_valid(ice) and N("ENTITY::DOES_ENTITY_EXIST","h->b",ice) then N("ENTITY::FREEZE_ENTITY_POSITION","h,b->",ice,false) end
     ice=nil
 end
-local function calm(h) return not S.sailing and not F.driver(h) and F.speed(h)<2.5 end
+local function calm(h) return not S.sailing and not vise.native.handle_valid(F.driver(h)) and F.speed(h)<2.5 end
 -- Every frame: does whoever is fixed stay with the yacht? If not, fix them again at once.
 function S.frame(now)
     local need
@@ -385,6 +399,12 @@ function S.frame(now)
                 if r.off>=20 and r.guest and early and v<1 and not r.redone then
                     r.redone,r.direct=true,true
                     begin(r,now)
+                elseif r.off>=20 and r.loop and v<1 and not S.party then
+                    -- On deck it is not the place but the point they walk off: fixed there the old way the captain
+                    -- stood still for 27 s, 0.00 m off (measured 2027-01-02). So no second try with a point.
+                    vise.log(string.format("[Leonida Yachts] %s walks off the game's own place at %.1f %.1f, %.2f m: the old way",name,r.seat.x,r.seat.y,d))
+                    r.noPoint=true
+                    begin(r,now)
                 elseif r.off>=20 and r.guest and v<1 and strays<4 then
                     -- Twice put right on the spot, twice pushed off it: the old way there only makes them jump about.
                     vise.log(string.format("[Leonida Yachts] %s is pushed off at %.1f %.1f, %.2f m: somewhere else",name,r.seat.x,r.seat.y,d))
@@ -394,6 +414,7 @@ function S.frame(now)
                 elseif r.off>=20 then
                     vise.log(string.format("[Leonida Yachts] %s does not stay on the game's own seat, %.2f m off at %.1f m/s: the old way",name,d,v))
                     strays+=1
+                    if S.party then anew(r,now) continue end
                     r.noPoint=true
                     begin(r,now)
                 elseif not r.rode and r.under and now-r.under>10 then
@@ -571,6 +592,7 @@ function begin(r,now)
             melt()
             return
         end
+        if S.party then r.lost=true return end
         r.noPoint=true
     end
     if not r.tied and calm(r.h) and F.anchor(r.h,true) then
@@ -673,7 +695,7 @@ function S.random(h,q,p,now)
     local function clear(x,y,floor)
         if F.distance(x,y,a,b)<1.2 and math.abs(c-1-floor)<1.2 then return false end
         if F.distance(x,y,u,v)<1 and math.abs(w-1-floor)<1.2 then return false end
-        if shunned(x,y,floor,now) then return false end
+        if shunned(x,y,floor,now) or (S.others and S.others(x,y,floor)) then return false end
         for _,r in people do if r.h==h and F.distance(r.seat.x,r.seat.y,x,y)<.8 and math.abs(r.seat.floor-floor)<.8 then return false end end
         return true
     end
@@ -749,7 +771,7 @@ function S.sit(h,p,s,now,isGuest)
     if isGuest then r.try=math.random(#r.poses) end
     -- Rather a pose that is known to work on a seat of the game.
     for _=1,#r.poses do if know[key(r)]~=0 then break end r.try=r.try%#r.poses+1 end
-    if know[key(r)]==0 then r.noPoint=true if not isGuest then r.try=1 end end
+    if know[key(r)]==0 and not S.party then r.noPoint=true if not isGuest then r.try=1 end end
     r.since=now
     people[p],s.user=r,p
     begin(r,now)
@@ -761,7 +783,13 @@ function S.deck(h,p,poses,now,at,face)
     local x,y,z=relative(h,F.at(p))
     local hd=F.heading(p)-F.heading(h)
     if face then hd=face end
-    if at then x,y,z,hd=at.x,at.y,at.floor+.95,math.random()*math.pi*2 end
+    if at then x,y,z,hd=at.x,at.y,at.floor+.95,math.random()*math.pi*2
+    else
+        -- The deck itself, not where the body happens to be: halfway up from a seat that was .35 m too high, and the
+        -- game then put them on the deck above or below in turn (2.06 m too high, .38 too low).
+        local c=height(h,p,x,y,z-1.6,1.2)
+        if c then z=z-1.6+c+.95 end
+    end
     people[p]={h=h,p=p,seat={kind={kind="deck"},x=x,y=y,z=z,floor=z-.95,hd=hd},try=math.random(#poses),poses=poses,guest=true,loop=true,from={x,y,z,hd}}
     begin(people[p],now)
     return true
@@ -916,11 +944,16 @@ function S.step(p,h,now)
                 r.nudge,r.fixes=nil,nil
                 vise.log(string.format("[Leonida Yachts] pose ended by itself, partner tries pose %d of %d",r.try,#r.poses))
             end
+            if r.loop and r.point and r.again>=2 and not S.party then
+                r.noPoint=true
+                vise.log(string.format("[Leonida Yachts] %s: the pose on deck keeps ending, the old way",who(r)))
+            end
             begin(r,now)
         end
     elseif now-r.start>r.patience and r.point then
         local x,y,z=relative(h,F.at(p))
         local d=math.sqrt((x-r.spot[1])^2+(y-r.spot[2])^2+(z-r.spot[3])^2)
+        if S.party then anew(r,now) return "busy" end
         r.how+=1
         local first=know[key(r)]==nil and not r.other
         local more=first and HOW[r.how]~=nil
@@ -962,4 +995,20 @@ end
 -- Another yacht, or a fresh start: try the seats of the game again.
 function S.renew() table.clear(shun) points,made,refusals,strays,byWorld={},0,0,0,false table.clear(know) end
 function S.clear() for p in table.clone(people) do pcall(S.stand,p) end pcall(melt,true) end
+-- How high the hips are above the cushion; nil when not known.
+function S.hips(p)
+    local r=people[p]
+    if not r then return nil end
+    local x,y,z=bone(r,pelvis)
+    if not z then return nil end
+    local _,_,w=relative(r.h,x,y,z)
+    return w-r.seat.floor-(r.seat.cushion or 0)
+end
+-- A seat measured beforehand, and feeling for a built-in bench from a place on deck, in one direction.
+function S.fixed(x,y,floor,seat,hd) return {kind=bench,x=x,y=y,z=floor+seat,floor=floor,cushion=seat,hd=hd} end
+function S.feel(h,p,u,v,floor,dx,dy) return feel(h,p,u,v,floor,dx,dy) end
 return S
+end
+local M=make()
+M.another=make -- a set of its own, for the guests of a party
+return M

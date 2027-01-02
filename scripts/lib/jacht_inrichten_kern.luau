@@ -320,7 +320,9 @@ function K.new(E)
 	end
 	-- What stands there now is the saved interior: nothing has to move for that.
 	function D.keep()
+		local old = plan or {}
 		plan = {}
+		for _, s in old do if not s.item and not s.gone then table.insert(plan, s) end end -- still to be made
 		for _, l in D.lost do table.insert(plan, { m = l.m, x = l.x, y = l.y, z = l.z, h = l.h }) end
 		D.lost = {}
 		for n = #D.items, 1, -1 do
@@ -362,7 +364,11 @@ function K.new(E)
 					E.log(string.format("the game took a piece away: %s at %.1f %.1f %.1f", i.m, i.x, i.y, i.z))
 				end
 				-- A factory object that streamed out comes back as a new one; a copy that vanished is made again.
-				if plan then for _, s in plan do if s.item == i then s.item = nil s.failed = i.dead end end end
+				if plan then for _, s in plan do if s.item == i then
+					s.item = nil s.failed = i.dead
+					s.x, s.y, s.z, s.h = i.x, i.y, i.z, i.h -- where you put it last
+					s.gone = i.hidden -- removed in the editor: not again
+				end end end
 				table.remove(D.items, n)
 			end
 		end
@@ -386,7 +392,7 @@ function K.new(E)
 			local made = 0
 			for _, s in plan do
 				if waiting + made >= 6 then nextScan = now + 0.2 break end
-				if not s.item and not s.failed then
+				if not s.item and not s.failed and not s.gone then
 					s.item = D.make(s.m, s.x, s.y, s.z, s.h, now)
 					if s.item then made += 1 else break end
 				end
@@ -441,6 +447,8 @@ function K.new(E)
 	function D.list()
 		local t = {}
 		for _, l in D.lost do table.insert(t, { m = l.m, x = l.x, y = l.y, z = l.z, h = l.h }) end
+		-- Yours too, but not standing there yet, or it could not be made this time.
+		if plan then for _, s in plan do if not s.item and not s.gone and #t < MAX then table.insert(t, { m = s.m, x = s.x, y = s.y, z = s.z, h = s.h }) end end end
 		for _, i in D.items do
 			if not i.hidden and not i.dead and #t < MAX then table.insert(t, { m = i.m, x = i.x, y = i.y, z = i.z, h = i.h }) end
 		end

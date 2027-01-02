@@ -282,13 +282,13 @@ function M.new(E)
         E.log("bed: "..why)
         if n.fixed and E.exists(n.h) then try("ENTITY::FREEZE_ENTITY_POSITION","h,b->",n.h,false) end
         if E.exists(n.p) then
-            if n.lying then
+            if n.lying and E.exists(n.h) then
                 local f=n.from
                 local x,y,z=E.offset(n.h,f[1],f[2],f[3])
-                if x and E.exists(n.h) then E.move(n.p,x,y,z+.03,E.heading(n.h)+f[4]) end
-                if n.slept then dress(n) end
+                if x then E.move(n.p,x,y,z+.03,E.heading(n.h)+f[4]) end
             end
             collide(n,true)
+            if n.lying and n.slept then dress(n) end
         end
         if dressing then dressing.hold=false dressing.t=0 B.dress(0) end
         return why

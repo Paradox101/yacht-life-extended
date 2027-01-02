@@ -28,6 +28,9 @@ A GTA VI story mode mod that gives Jason and Lucia a yacht to live on. Buy one o
 - **Wardrobe:** the game's own clothes menu, on board.
 - **Cooking and drinks** at the hob, a grill or a bar.
 - **Mood lights** that come on in the evening.
+- **Parties:** up to 30 guests who dance and sit on every deck, also while sailing. Choose *Luxury party* (gowns and suits), *Swimwear party* or *Wild & Free* (club outfits and party lights), and switch whenever you like.
+- **Washroom on the CB69:** walk in, freshen up at the basin, or use the mirror for the game's own hair, beard and make-up menu.
+- **Fire table on the CB69:** light it and put it out.
 
 ### Your yacht
 - **Three yachts:** the Dibnah, the CB69 and the Yakuruna, one at a time. Selling pays back 80% of the price.
@@ -66,7 +69,7 @@ The translations have not been checked by native speakers. Corrections are welco
 ## Install
 
 1. **Back up your save** and close the game.
-2. **Download** `leonida-yachts-1.0.0.zip` from the [latest release](https://github.com/Paradox101/leonida-yachts/releases/latest) and unpack it.
+2. **Download** `leonida-yachts-1.1.0.zip` from the [latest release](https://github.com/Paradox101/leonida-yachts/releases/latest) and unpack it.
 3. **Find your VISE folder.** That is the folder with `vise.log` in it.
    - Tequila Native: the `native` folder inside your game folder.
    - Other launchers: usually the folder of the program that starts the game.
@@ -82,6 +85,7 @@ Your VISE folder
 ├─ plugins
 │  ├─ slaapplek.asi
 │  ├─ yacht-bed.asi
+│  ├─ yacht-mirror.asi
 │  └─ yacht-wardrobe.asi
 └─ scripts
    ├─ yacht_life.luau
@@ -111,6 +115,9 @@ powershell -ExecutionPolicy Bypass -File install.ps1 -Game "C:\Path\To\Game"
 | Talk to the captain | **E** near the captain; the prompt shows the button elsewhere |
 | Move the yacht sideways | At the helm, nearly still: hold **1** or **LB** (port), **2** or **RB** (starboard). Steering keeps working |
 | Edit the interior | Phone > Leonida Yachts > *Aboard* > *Edit interior* |
+| Throw a party, switch or end it | Phone > Leonida Yachts > *Aboard* > *Throw a party* |
+| Freshen up, use the mirror | CB69, at the washbasin: **E** and **X**, or follow the prompt |
+| Light the fire table | CB69, next to it: **X**, or follow the prompt |
 | TV on, next channel | Look at it, **F** or **Y** |
 | TV off | Hold the same button |
 | Refuel, mod shop | Moor at a boat pump and follow the prompt |
@@ -120,6 +127,9 @@ powershell -ExecutionPolicy Bypass -File install.ps1 -Game "C:\Path\To\Game"
 - Tested on one PC and one game version. Keep a backup of your save.
 - The route planner, quay mooring, swim spots and cooking are new and have had little testing in the game.
 - On the CB69 you sleep outside, on a day bed on the upper deck. It has no pillows, so the game's own bed scene does not play there: lie down and choose *Sleep until 07:00*.
+- The mirror opens the barber menu of the game. Whether the game charges for it there has not been checked.
+- A party asks a lot of the game. It ends by itself when you leave, go to sleep or start a mission.
+- The CB69 can take damage while she only lies there. Why is not known yet, so the mod repairs her by herself. That also undoes damage you cause yourself.
 - On the Yakuruna the bed takes the place of the starboard sofa.
 - The wardrobe has only been tested together with Immersive Camping. Without it the mod uses its own way in, which has not been tried in the game.
 - Only English has been seen in the game itself; the other languages were checked outside it.
@@ -127,8 +137,8 @@ powershell -ExecutionPolicy Bypass -File install.ps1 -Game "C:\Path\To\Game"
 
 ## Not working?
 
-- **No Leonida Yachts on your phone?** Look in `vise.log` for lines with `[Leonida Yachts]`. You should see `1.0.0 loaded` and `phone ready`. If not, the files are in the wrong folder: compare with the overview under [Install](#install).
-- **No bed scene, wardrobe or start screen?** These need the `.asi` files in the `plugins` folder of your VISE folder. Plugins only load when the game starts, so restart it.
+- **No Leonida Yachts on your phone?** Look in `vise.log` for lines with `[Leonida Yachts]`. You should see `1.1.0 loaded` and `phone ready`. If not, the files are in the wrong folder: compare with the overview under [Install](#install).
+- **No bed scene, wardrobe, mirror or start screen?** These need the `.asi` files in the `plugins` folder of your VISE folder. Plugins only load when the game starts, so restart it.
 - **The bed or wardrobe does nothing?** Let the yacht lie still first. Under way they are refused.
 - **Two buttons for the same thing?** Remove Yacht Life and Yacht Life: Extended. This mod replaces both.
 - **Found a bug or have an idea?** [Open an issue](https://github.com/Paradox101/leonida-yachts/issues/new/choose) and add the `[Leonida Yachts]` lines from the log.

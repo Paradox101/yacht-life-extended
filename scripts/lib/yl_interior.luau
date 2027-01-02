@@ -6,13 +6,14 @@ local I={}
 local QUARTER=math.pi/2
 -- Floor: of the room you live in. Cabin, guest, deck, landing, ride: where somebody is put down (a metre above the floor).
 -- Sofa, second: lying places, on top of the cushion. Eye, aim, fov: the camera there. Dive: the diving gear.
+-- On the Dibnah that is the swim platform, where the SeaShark goes in (measured: flat at .39 from y -11 to -12.25).
 I.layout={
-    dibnah={floor=1.39,deck={0,-7.2,2.65},cabin={1.105,-2.16,2.45,QUARTER},guest={1.10,-8.2,2.55,.65},dive={-1.10,-8.32,1.396},
+    dibnah={floor=1.39,deck={0,-7.2,2.65},cabin={1.105,-2.16,2.45,QUARTER},guest={1.10,-8.2,2.55,.65},dive={1.3,-11.4,.396},
         closet={1.09,-4.61,2.4,1.10},jasonAngle=.88, -- the camera of his wardrobe stands on the other side
         sofa={-.97,-3.73,1.832,-QUARTER},second={-.59,-1.845,1.832,math.pi},eye={1.56,-3.86,3.04},aim={-.91,-3.21,2.10},fov=83,
         tv={model="prop_am_tv_03a",at={1.82,-3.36,2.291},eye={1.28,-3.36,2.64},aim={1.78,-3.36,2.64},fov=67}},
     calder={floor=.33,deck={0,-5.7,1.58},cabin={.42,2.77,1.61,0},guest={1.1,-5.95,1.54,.65},dive={3.65,-6.51,.332},closet={.04,.27,1.42,math.pi},
-        bath={2.86,-.75,-.38,QUARTER},landing={2.85,.66,-.36,QUARTER},ride={0,-2.25,1.48,0},
+        ride={0,-2.25,1.48,0},
         sofa={.09,4,1.013,math.pi},second={-1.95,2.58,1.013,-QUARTER},eye={.63,1.35,2.24},aim={-.67,3.8,1.19},fov=80,
         tv={model="prop_am_tv_03b",at={-1.232,-3,2.131},eye={-1.23,-2.42,2.13},aim={-1.23,-2.96,2.13},fov=75},
         upper={model="prop_am_tv_03a",at={-1.973,-1.898,3.608},eye={-1.44,-1.9,3.96},aim={-1.94,-1.9,3.96},fov=67}},
@@ -33,7 +34,6 @@ local ZONES={
     },
     calder={
         {"ski",-FAR,-1.67,-8.6,-6,.88,1.78},{"locker",-.31,.45,-.21,.7,1.08,1.72},{"upper",-2.35,-.22,-2.6,-1.2,3.18,4.64},
-        {"rinse",1.96,3.72,-1.96,-.17,-.9,0},{"bathroom",1.96,3.72,-.17,.92,-.9,0},
         {false,.72,1.6,2.32,3.36,.97,2.42},{"sleep",-2.54,1.38,1.56,4.6,.97,2.42},
         {"tv",-2.14,.46,-3.2,-1.86,.97,2.42},{"tv",-.24,.46,-1.86,-1.49,.97,2.42}, -- the edge of the galley stays free for the game
     },

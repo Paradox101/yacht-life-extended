@@ -43,6 +43,7 @@ F.hold=function() return true end F.vacant=function() return true end F.empty=fu
 F.queue=function(t) t.requested=true return true end
 F.collect=function(t) id+=1 sea.spawns+=1 sea.ship={h="s"..id,x=t.x,y=t.y} return sea.ship.h end
 local K=require("./yl_captain") local new=K.new K.new=function(E) sea.cap=new(E) return sea.cap end
+do local Y=require("./yl_bring") local make=Y.new Y.new=function(E) local S=make(E) local step=S.step S.step=function() if sea.far then return sea.far end return step() end return S end end
 require("./yacht_life")
 local function run(s) for _=1,s*20 do W.now+=.05 if sea.ship then sea.ship.y+=sea.v*.05 end if sea.lag then sea.lag() end W.tick(.05) end end
 local function logged(s) for _,l in W.log do if string.find(l,s,1,true) then return true end end return false end
@@ -185,8 +186,9 @@ do
         c("slid away while attached: back in place, pose not started over",me.pose and me.fixed and me.count==k and math.abs(me.y-y)<.05) press=true run(1) end
     me.x,me.y,me.z=1.4,-4.75,4.8
     sea.slippery=true run(1) press=true run(14) press=false c("fixing never holds: on their feet again, not left behind",me.pose==nil and not me.fixed) sea.slippery=false sea.v=0
+    local lay=require("./yl_interior").layout.dibnah local dive=lay.dive lay.dive={-1.1,-8.32,1.396}
     me.x,me.y,me.z=-1.1,-8,2.4 run(1) local st=W.N.GET_SHAPE_TEST_RESULT W.N.GET_SHAPE_TEST_RESULT=function(_,hit,point) local x=ray[1] local g=if x>-1.5 then 1.39 elseif x>-2.1 then 1.84 else 2.5 buffer.writei32(hit,0,if g<=ray[3] and g>=ray[4] then 1 else 0) buffer.writef32(point,8,g) return 2 end
-    press=true run(2) c("next to the diving bag: no sit button over it",me.pose==nil and not me.fixed) press=false me.y=-6.6 run(1) press=true run(4) c("further along the same bench: sits",me.pose~=nil) press=true run(1.5) W.N.GET_SHAPE_TEST_RESULT=st
+    press=true run(2) c("next to the diving bag: no sit button over it",me.pose==nil and not me.fixed) press=false me.y=-6.6 run(1) press=true run(4) c("further along the same bench: sits",me.pose~=nil) press=true run(1.5) W.N.GET_SHAPE_TEST_RESULT=st lay.dive=dive
     -- Deint het jacht, dan deint wie zit mee; en blijft iemand toch achter, dan wordt dat hersteld.
     me.x,me.y,me.z=-.8,1,4.8 sea.v=.9 run(1) press=true run(6) c("waves, no captain: own animation, yacht held still",me.pose and not me.fixed and sea.frozen==true) sea.v=0
     press=true run(1.5) c("standing up lets the yacht go",me.pose==nil and sea.frozen==false)
@@ -296,6 +298,12 @@ do -- Anker op verzoek, en het jacht laten komen (via de telefoon).
     local at_=F.at F.at=function(h) local x,y,z=at_(h) if h=="me" then z=3 end return x,y,z end -- op de kade, 3 m boven zee: die hoogte is geen zoekafstand
     sea.me={x=sea.ship.x+120,y=sea.ship.y} c("on shore: bring the yacht",pick("Bring yacht here")) run(8) F.at=at_
     c("starts at sea and comes to you",moves==1 and brought~=nil and math.abs(brought[1]-sea.me.x)<60 and F.distance(brought[1],brought[2],sea.ship.x,sea.ship.y)>=80)
+    do local hold_=sea.ship sea.ship=nil sea.on=false open=false sea.me={x=5000,y=0} run(20) c("far away: no yacht in the world",sea.ship==nil)
+        local was={boat().x,boat().y} local function call() open=true run(1) local ok=pick("Bring yacht here") open=false return ok end
+        sea.far={x=5300,y=0,sx=5440,sy=0,hd=0,dx=1,dy=0,run=140} local collect=F.collect F.collect=function() return nil end brought=nil
+        c("called from far",call()) run(75) c("does not come: old berth kept",sea.ship==nil and boat().x==was[1] and boat().y==was[2])
+        F.collect=collect c("called again",call()) run(20) c("more than 165 m off: she comes all the same",sea.ship~=nil and math.abs(sea.ship.x-5440)<5 and brought~=nil and brought[1]==5300)
+        sea.far=nil end
     sea.cap.bring=old open=false run(1) P.poll,P.draw,F.hold=poll,draw,hold W.N.IS_BOAT_ANCHORED,W.N.FREEZE_ENTITY_POSITION,W.N._IS_ENTITY_FROZEN=isA,frz,isF F.move=nil run(1)
     local d,g=F.driver,F.thrust F.driver=function() return "me" end F.thrust=function() return true end run(.2) F.driver,F.thrust=d,g -- gas: van zijn plek
 end

@@ -215,6 +215,7 @@ function K.look(E, slots, visible, saved)
 		if not h or not E.valid(h) then hull, L.ready = nil, false return end
 		if h ~= hull then
 			hull, at, i, scan, phase, job, todo, refused, last, L.ready = h, now + 3, 1, {}, "scan", nil, {}, {}, nil, false
+			L.second = nil
 		end
 		if paused then
 			if L.ready then i, scan, last, at = 1, {}, nil, now + 1 end

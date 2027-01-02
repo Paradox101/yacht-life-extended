@@ -538,6 +538,7 @@ function C.new(E)
     end
     -- To the nearest marina: he looks for a free berth with a clear way in, and lies still there. For fuel close to the pump.
     C.LOOK,C.HOSE=260,32
+    local function course(k,name) return if k=="home" then "Captain: setting course for home." elseif k=="swim" and name then "Captain: setting course for "..name.."." elseif k=="fuel" then "Captain: to the pump." else "Captain: to the marina." end
     local function approach(now)
         aimAt(t.dock.x,t.dock.y)
         depart(now)
@@ -550,7 +551,7 @@ function C.new(E)
             local message=S.order(p,ship,now)
             if not t then return message end
         end
-        t.tour,t.dest,t.dock,t.resume=nil,nil,{x=q.x,y=q.y,kind=kind,phase="go",home=if kind=="home" then q else nil},nil
+        t.tour,t.dest,t.dock,t.resume=nil,nil,{x=q.x,y=q.y,kind=kind,name=q.name,phase="go",home=if kind=="home" then q else nil},nil
         E.log(string.format("captain: to %.0f %.0f for %s",q.x,q.y,kind))
         if t.phase~="sail" then return if kind=="home" then "The captain will take us home." elseif kind=="swim" then "The captain will take us to "..q.name.."." elseif kind=="fuel" then "The captain will take us to the pump." else "The captain will take us to the marina." end
         local x,y=F.at(ship)
@@ -562,7 +563,7 @@ function C.new(E)
             return voice("Captain: alongside the pump already.")
         end
         approach(now)
-        return voice(if kind=="home" then "Captain: setting course for home." elseif kind=="swim" then "Captain: setting course for "..q.name.."." elseif kind=="fuel" then "Captain: to the pump." else "Captain: to the marina.")
+        return voice(course(kind,q.name))
     end
     function S.docking() return t~=nil and t.dock~=nil end
     -- Every frame while he looks for a berth.
@@ -912,7 +913,7 @@ function C.new(E)
                 end
                 if t.dock then
                     approach(now)
-                    E.say(if t.dock.kind=="fuel" then "Captain: to the pump." else "Captain: to the marina.")
+                    E.say(course(t.dock.kind,t.dock.name))
                     return
                 end
                 if t.tour then

@@ -31,5 +31,8 @@ W.peds.stand=nil run(12) c("lost: comes back",M.get()=="stand")
 W.together=true run(1) c("meets the real partner: leaves at once",M.get()==nil) W.together=false run(12)
 W.model.me="J" run(1) c("you switch to this character: leaves at once",M.get()==nil) W.model.me="lucia" run(12)
 W.at.me={200,0,3} run(13) c("you leave the yacht: leaves",M.get()==nil)
+W.at.me={0,0,3} W.peds={} for _=1,60 do now+=.25 M.tick("ship","dibnah","me","who",true,now,true) if W.peds.stand then break end end
+c("asked for, not here yet",W.peds.stand==true and M.get()==nil) W.peds.stand=nil M.clear() W.peds.stand=true W.gone=false
+for _=1,8 do now+=.25 M.tick(nil,nil,"me","who",true,now,true) end c("yacht gone meanwhile: nobody left behind",W.gone and W.peds.stand==nil and M.get()==nil)
 print(if bad==0 then "alles OK" else "NIET GOED") """)
 r=subprocess.run([sys.argv[1],os.path.join(T,'t.luau')],capture_output=True,text=True,timeout=30); print(r.stdout+r.stderr); shutil.rmtree(T); sys.exit('FAIL' in r.stdout or r.returncode)

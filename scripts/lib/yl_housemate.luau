@@ -17,7 +17,7 @@ local function log(s) vise.log("[Leonida Yachts] partner"..s) end
 local function modelOf(p) return N("ENTITY::GET_ENTITY_MODEL","h->u64",p) end
 local function real(p) return p==N("PLAYER::PLAYER_PED_ID","->h") or p==N("PLAYER::_GET_PARTNER_PED","->h") end
 function M.get() return me and me.ped or nil end
-function M.clear()
+local function leave()
     since=nil
     local m=me
     me=nil
@@ -27,9 +27,28 @@ function M.clear()
         N("PED::DELETE_PED","buf->",buffer.fromstring(m.ped))
     end
 end
+-- Called off while the partner was still being made: whoever comes then, goes again at once.
+local function sweep()
+    local c=coming
+    for a in F.people(c.x,c.y,c.z,2.1) or {} do
+        if c.before[a] or real(a) or not F.live(a,c.model) or not N("ENTITY::DOES_ENTITY_BELONG_TO_THIS_SCRIPT","h->b",a) then continue end
+        N("PED::DELETE_PED","buf->",buffer.fromstring(a))
+        coming=nil
+        return
+    end
+end
+function M.clear()
+    leave()
+    if coming then coming.gone=true sweep() end
+end
 local function collect(h,now)
     local c=coming
     if not c then return end
+    if c.gone then
+        sweep()
+        if coming and now-c.start>5 then coming=nil end
+        return
+    end
     for a in F.people(c.x,c.y,c.z,2.1) or {} do
         if c.before[a] or real(a) or not F.live(a,c.model) then continue end
         local x,y=F.at(a)
@@ -81,7 +100,11 @@ end
 function M.tick(h,id,p,who,home,now,allow)
     if not coming and who and home and now<look then return end
     look=now+.25
-    if not h then return M.clear() end
+    if not h then
+        leave()
+        if coming then coming.gone=true collect(nil,now) end
+        return
+    end
     collect(h,now)
     local q=if who and home then G.actor(p,who) else nil
     local why,after=objection(h,p,q)
@@ -91,7 +114,7 @@ function M.tick(h,id,p,who,home,now,allow)
     end
     if me and not F.live(me.ped,me.model) then
         log(" lost, comes back")
-        M.clear()
+        leave()
         again=now+3
         return
     end
@@ -101,13 +124,13 @@ function M.tick(h,id,p,who,home,now,allow)
         since=since or now
         if now-since>=after then
             log(" leaves the yacht: "..why)
-            M.clear()
+            leave()
         end
         return
     end
     since=nil
     if me and me.model==modelOf(q) then return end
-    M.clear()
+    leave()
     if not allow or coming or now<again or not (F.aboard(h,p) or Seats.busy(p)) then return end
     again=now+7
     ask(h,id,p,q,now)

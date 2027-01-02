@@ -155,6 +155,25 @@ local function done()
     if making then N("STREAMING::SET_MODEL_AS_NO_LONGER_NEEDED","u64->",making.model) end
     making=nil
 end
+-- Called off while it was being made: it can still turn up above the yacht. Looked for a while longer, and taken away.
+local strays={}
+local function sweep()
+    for n=#strays,1,-1 do
+        local s=strays[n]
+        s.left-=1
+        local k={model=s.model,obj=closest(s.at[1],s.at[2],s.at[3],3,s.model)}
+        if ours(k) and not N("ENTITY::IS_ENTITY_ATTACHED","h->b",k.obj) then
+            local x,y,z=F.at(k.obj)
+            if F.distance(x,y,s.at[1],s.at[2])<=.14 and z<s.at[3]+.5 then discard(k) s.left=0 end -- higher up hangs what the interior editor makes
+        end
+        if s.left<=0 then table.remove(strays,n) end
+    end
+end
+local function abandon()
+    if making and making.made then table.insert(strays,{at=making.made,model=making.model,left=600}) end
+    done()
+    if #strays>0 then sweep() end
+end
 local function make(k,now)
     making,k.asked,k.made=k,now,nil
     N("STREAMING::REQUEST_MODEL","u64->",k.model)
@@ -183,7 +202,7 @@ local function fitted(k)
 end
 local function continue_(h,k,p,now)
     if now-k.asked>5 then
-        done()
+        abandon()
         nextLook=now+3
         return
     end
@@ -232,7 +251,7 @@ function B.clear()
     for _,k in ALL do discard(k) end
     cot.tries,cot.next,radio.tries,double.tries,away=0,0,0,0,nil
     watchFrom(wideTv)
-    done()
+    abandon()
     hull,nextLook=nil,0
     B.couch,B.screen=nil,nil
 end
@@ -369,6 +388,7 @@ function B.tick(h,p,now,allow,id)
         B.clear()
         hull=h
     end
+    if #strays>0 then sweep() end
     if not h then return end
     check(h,p,now)
     if gear.obj or bed.obj or tv.obj or radio.obj or cot.obj then update() end

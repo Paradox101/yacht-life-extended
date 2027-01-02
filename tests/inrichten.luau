@@ -82,6 +82,13 @@ key("extra") key("tab_right") key("accept") run(2,true) c("wall piece starts hig
 W.refuse["0xF1"]=true key("extra") key("tab_right") key("accept") run(1,true) view:update(.05) c("piece that cannot be made: hands empty again",S.held==nil) W.refuse={}
 S.x,S.y=-1,-3.5 key("extra") key("extra") run(1,true) c("copy from the catalogue",#see(SOFA)==2)
 local mine=K.clean(D.list()) D.keep() run(6) D.take(hull({{VASE,1,1,2}}),mine) run(8) c("new hull: added piece is there too",#see("0xF2")==1 and #see(SOFA)==2 and #see(VASE)==0)
+-- Opslaan terwijl nog niet alles terug is.
+do local many={} for n=1,9 do table.insert(many,{m="0xF7",x=0,y=n,z=2.7,h=0}) end table.insert(many,{m="0xF8",x=1,y=1,z=2.7,h=0}) W.refuse["0xF8"]=true
+ D.take(hull(first),many) for _=1,60 do now+=.1 D.tick(now,false) if #D.items>4 then break end end
+ c("saved before all is back: nothing lost",#see("0xF7")<9 and #K.clean(D.list())==10)
+ D.keep() c("and still so after saving",#K.clean(D.list())==10) run(10) c("the rest still comes",#see("0xF7")==9 and #K.clean(D.list())==10)
+ local S=K.editor(D,K.levels.dibnah,now) S.x,S.y=0,9 S.level=1 S.remove() c("removed: not in the save",#K.clean(D.list())==9)
+ for h,e in W.ents do if e.m=="0xF7" and not e.vis then W.ents[h]=nil end end run(1,true) c("removed and then lost by the game: stays away",#K.clean(D.list())==9) D.keep() run(6) c("also after saving",#see("0xF7")==8) W.refuse={} end
 -- Het spel haalt stukken weg.
 D.take(hull(first),nil) run(4) for h,e in W.ents do if e.m==TABLE or e.m==SOFA then W.ents[h]=nil end end run(6)
 c("game took two away: still in the save",#D.items==2 and #D.lost==2 and #K.clean(D.list())==4)

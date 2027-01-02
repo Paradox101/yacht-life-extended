@@ -150,14 +150,26 @@ function X.new(E)
         yakuruna={{k="L",x=0,y=-3.2,z=3.44},{k="L",x=0,y=-7.8,z=3.39},{k="L",x=0,y=5.4,z=4.3},{k="L",x=0,y=-4.6,z=5.67}},
         calder={{k="L",x=.2,y=2.9,z=1.9},{k="L",x=0,y=-5.9,z=1.75},{k="L",x=-1.1,y=-1.9,z=4.45}},
     }
+    -- The yacht's own lamps (ceilings, decks, navigation) go with the mood lights. A yacht that was just made has them
+    -- off, and they need no engine (measured). 2 is on, 1 is off; the game knows no way back to "by itself".
+    local hull,lit,again=nil,nil,0
+    local function shipLamps(ship,want,dark,now)
+        if ship~=hull then hull,lit,again=ship,nil,0 end
+        local sails=E.sails~=nil and E.sails(ship)
+        want=want or (sails and dark and lit~=nil) -- never through the dark without lights because of us
+        if want==(lit==true) and (not want or sails or now<again) then return end
+        lit,again=want,now+5 -- at anchor once more now and then, in case the game or somebody at the helm put them out
+        pcall(N,"VEHICLE::SET_VEHICLE_LIGHTS","h,i32->",ship,if want then 2 else 1)
+    end
     local glow,last=0,nil
     -- Slowly on at dusk, slowly off at dawn and when you go to bed.
     local function light(ship,now,asleep)
         local want=if set.lights==3 or asleep then 0 else 1
-        if set.lights==1 then
-            local h=N("CLOCK::GET_CLOCK_HOURS","->i32")
-            if h<HOUR_ON and h>=HOUR_OFF then want=0 end
-        end
+        local h=N("CLOCK::GET_CLOCK_HOURS","->i32")
+        local dark=h>=HOUR_ON or h<HOUR_OFF
+        if set.lights==1 and not dark then want=0 end
+        if S.wild and not asleep then want=1 end -- the lights of a wild party
+        shipLamps(ship,want==1,dark,now)
         local dt=math.clamp(now-(last or now),0,.2)
         last=now
         glow=if want>glow then math.min(want,glow+dt/6) else math.max(want,glow-dt/3)
@@ -166,9 +178,9 @@ function X.new(E)
         for k,i in (if lamps()>0 then S.items else own[E.id and E.id() or ""] or {}) do
             if i.k=="L" and n<16 then
                 n+=1
-                local c=X.COLORS[set.color][2]
+                local c=if S.wild then nil else X.COLORS[set.color][2]
                 if not c then
-                    local a=now*.7+k*1.3
+                    local a=now*(if S.wild then 2.2 else .7)+k*1.3
                     c={math.floor(140+115*math.sin(a)),math.floor(110+90*math.sin(a+2.1)),math.floor(150+105*math.sin(a+4.2))}
                 end
                 local x,y,z=F.offset(ship,i.x,i.y,i.z+.35)

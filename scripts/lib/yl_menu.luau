@@ -4,9 +4,10 @@ local Home=require("yl_home")
 local Places=require("yl_places")
 local M={}
 M.TABS={{"trip","Trip"},{"places","Places"},{"aboard","Aboard"},{"yacht","Yacht"}}
-local ABOVE={swim="places",place="places",music="aboard",shop="yacht",buy="shop",sell="yacht",restore="trip"}
+M.PARTIES={{"luxury","Luxury party","Gowns and suits, as at a gala."},{"swim","Swimwear party","Bikinis and swim shorts."},{"wild","Wild & Free","Club outfits, wild dancing and party lights."}}
+local ABOVE={swim="places",place="places",music="aboard",party="aboard",shop="yacht",buy="shop",sell="yacht",restore="trip"}
 local CREW={captain_stay=true,captain_new=true} -- about the captain himself, not about the trip
-local OPENS={swim="swim",extra_music="music",shop="shop",sell_ask="sell",restore_ask="restore"}
+local OPENS={swim="swim",extra_music="music",party="party",shop="shop",sell_ask="sell",restore_ask="restore"}
 
 local function money(n)
     local s=string.format("%d",math.floor(n))
@@ -58,6 +59,7 @@ end
 function PAGE.aboard(v,add)
     if not v.extra then return end
     for _,r in v.extra do add(table.unpack(r)) end
+    if v.party~=nil then add("Throw a party",if v.party then "On" else ">","Dancing guests on every deck. Choose the dress code.","party") end
     if v.decor then add("Edit interior",">","Furnish your yacht from above.","decor") end
 end
 function PAGE.yacht(v,add,boat)
@@ -75,6 +77,11 @@ function PAGE.place(v,add)
     add("Remove","","Forget this place.","place_drop")
 end
 function PAGE.music(v,add) for _,r in v.stations or {} do add(table.unpack(r)) end end
+function PAGE.party(v,add)
+    if v.party==nil then return end
+    for _,q in M.PARTIES do add(q[2],if v.party==q[1] then "On" else "",q[3],if v.party==q[1] then "none" else "party_start",q[1]) end
+    if v.party then add("End the party","","Everybody goes home.","party_stop") end
+end
 function PAGE.shop(_,add,boat,state)
     for _,id in Home.order do
         local d=Home.models[id]
@@ -109,7 +116,7 @@ function M.rows(v,state)
     local place=v.page=="place" and v.places and v.places[v.place]
     v.title=if v.top then Home.models[state.active].title elseif place then Places.name(place)
         elseif v.page=="buy" then Home.models[v.pick].title
-        else ({shop=if boat then "Other yachts" else "Choose a yacht",swim="Swim and dive",music="Music",sell="Sell "..(if boat then Home.models[v.id].title else ""),restore="Restore"})[v.page] or "Leonida Yachts"
+        else ({shop=if boat then "Other yachts" else "Choose a yacht",swim="Swim and dive",music="Music",party="Throw a party",sell="Sell "..(if boat then Home.models[v.id].title else ""),restore="Restore"})[v.page] or "Leonida Yachts"
     return rows
 end
 -- One press. Returns "close", an action for outside, or nil.

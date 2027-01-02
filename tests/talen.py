@@ -21,7 +21,7 @@ for d in (S,L):
         if f.endswith('.luau') and re.search(r'\butf8\.',rd(os.path.join(d,f))): bad.append(f+': the game has no utf8 library')
 # What is said, named or asked in the code. Text with values in it is tried out below.
 shown=[]
-for p in [os.path.join(S,'yacht_life.luau')]+[os.path.join(L,f+'.luau') for f in ('yl_menu','yl_captain','yl_extra','yl_places','yl_accounts','yl_lounge','yl_thrust','yl_cook','jacht_inrichten_catalogus')]:
+for p in [os.path.join(S,'yacht_life.luau')]+[os.path.join(L,f+'.luau') for f in ('yl_menu','yl_captain','yl_extra','yl_places','yl_accounts','yl_lounge','yl_thrust','yl_cook','yl_party','yl_mirror','jacht_inrichten_catalogus')]:
     for l in rd(p).split('\n'):
         l=re.sub(r'--.*$','',l)
         if 'log(' in l and 'say(' not in l or 'STATIONS' in l: continue

@@ -47,6 +47,13 @@ local phoneState
 local ROLL=2.5 -- Zoveel m/s kan het jacht op golven deinen; dat is geen varen
 local say
 local Seats=require("yl_seats") -- Stoelen
+local Washroom=require("yl_washroom")
+local Fire=require("yl_fire")
+local Freshen=require("yl_freshen")
+local Mirror=require("yl_mirror")
+local Party=require("yl_party")
+local Repair=require("yl_repair")
+Seats.others=Party.taken -- no seat where a guest sits
 local Talk=require("yl_talk") -- Praten met de kapitein
 -- Wie vastzit aan een stoel telt voor de kapitein ook als aan boord.
 local crewF=setmetatable({aboard=function(h,p) return Seats.busy(p) or F.aboard(h,p) end},{__index=F})
@@ -201,7 +208,7 @@ homeBerth=Places.home(vise.storage.get("homeberth"))
 local Cook=require("yl_cook")
 local cook -- Koken en drinken
 Seats.crew=captain.is
-local extra=require("yl_extra").new({N=N,F=F,Radio=require("yl_radio"),joaat=vise.joaat,id=function() return data and data.id end,log=function(s) vise.log("[Leonida Yachts] "..s) end,
+local extra=require("yl_extra").new({N=N,F=F,Radio=require("yl_radio"),joaat=vise.joaat,id=function() return data and data.id end,sails=function(h) return vise.native.handle_valid(F.driver(h)) end,log=function(s) vise.log("[Leonida Yachts] "..s) end,
     load=function() return vise.storage.get("onboard") end,save=function(s) pcall(vise.storage.set,"onboard",s) end})
 local TVset=require("yl_tvset").new({N=N,F=F,valid=vise.native.handle_valid,joaat=vise.joaat,find=function(h,q) return TV.find(h,q) end,channels=require("yl_tvset").CHANNELS,
     log=function(s) vise.log("[Leonida Yachts] "..s) end}) -- De tv die gewoon aan staat
@@ -484,14 +491,10 @@ end
 local function service(t)
     local what=if rough(t) or not F.aboard(ship,t.p) then nil else I.near(ship,data.id,t.p)
     if what~=t.kind then return finish() end
-    if what=="bathroom" then
-        I.place(ship,data.id,t.p,"bath")
-        align()
-    elseif what=="rinse" then
+    if what=="rinse" then
         N("PED::CLEAR_PED_BLOOD_DAMAGE","h,b->",t.p,false)
         N("PED::CLEAR_PED_ENV_DIRT","h->",t.p)
         N("PED::CLEAR_PED_WETNESS","h->",t.p)
-        if room().bath then I.place(ship,data.id,t.p,"landing") end
         return finish("Rinsed off.")
     end
     finish()
@@ -679,7 +682,18 @@ end
 local function fetch(now)
     local b=bring
     if not b then return end
-    if not data or data.wreck or now-b.at>60 then bring=nil bringer.stop() return end
+    if b.phase=="spawn" and not ship and not job and (view or vise.gameui.phone.is_open()) then b.at=now end -- she comes when the phone is away
+    if not data or data.wreck or now-b.at>60 then
+        bring=nil
+        bringer.stop()
+        local o=b.old
+        if o and not ship and data==o.data and not data.wreck then
+            data.x,data.y,data.hd,data.docked=o.x,o.y,o.hd,o.docked -- she never left
+            log("the yacht did not come, her berth stays as it was")
+            return say("Berth blocked. Try again in a moment.")
+        end
+        return
+    end
     if b.phase=="look" then
         local q=bringer.step()
         if q==nil then return end
@@ -701,8 +715,9 @@ local function fetch(now)
             F.move(ship,q.sx,q.sy,z,q.hd)
             b.phase,b.wait="sail",now+1.5
         else
+            -- Kept only once she is there and sails (remember); until then the old berth is the one on file.
+            b.old={data=data,x=data.x,y=data.y,hd=data.hd,docked=data.docked}
             data.x,data.y,data.hd,data.docked=q.sx,q.sy,q.hd,false
-            if not save() then savePending=true end
             nextSpawn,b.phase=0,"spawn"
         end
     elseif b.phase=="spawn" then
@@ -723,13 +738,14 @@ local function facts(v,p)
     v.bring=data~=nil and not on and not bring
     v.decor=ship~=nil and not busy
     v.touring=captain.touring()
-    v.places,v.extra,v.swims,v.home,v.pump,v.stations=nil,nil,nil,nil,nil,nil
+    v.places,v.extra,v.swims,v.home,v.pump,v.stations,v.party=nil,nil,nil,nil,nil,nil,nil
     local speed=if ship then F.speed(ship) else 0
     if ship then
         local x,y=F.at(ship)
         v.places,v.extra,v.swims=places,extra.rows(),Places.swims(x,y,5)
         if homeBerth then v.home={far=F.distance(homeBerth.x,homeBerth.y,x,y)} end
         if pumpInfo then v.pump={F.distance(pumpInfo.x,pumpInfo.y,x,y),pumpInfo.fuel} end
+        v.party=Party.on() or false
         if v.page=="aboard" or v.page=="music" then v.stations=extra.radio.list() end
     end
     v.rows=Menu.rows(v,fleet)
@@ -812,6 +828,7 @@ local function choose(v,action,p,now,inBed)
             if job then return wait end
             if not ship or not F.aboard(ship,p) or Seats.busy(p) then return "Stand on your yacht first." end
             if F.speed(ship)>.85 or captain.busy() then return "Stop the yacht first." end
+            if Party.on() then return "End the party first." end
             vise.events.emit("jacht_inrichten_open",{id=data.id})
             return nil,true
         end,
@@ -821,6 +838,14 @@ local function choose(v,action,p,now,inBed)
         if inBed and action=="extra_fish" then return wait end
         if not ship or not (inBed or F.aboard(ship,p)) then return "Go aboard first." end
         return extra.act(action,p,ship,now,v.pick)
+    end
+    if action=="party_stop" then return if Party.stop() then "The party is over." else nil end
+    if action=="party_start" then
+        if inBed then return wait end
+        if not ship or not F.aboard(ship,p) then return "Go aboard first." end
+        local said=Party.start(v.pick,ship,p,now)
+        if Party.on()==v.pick and extra.radio.current==0 then extra.music(ship,now) end -- no party without music
+        return said
     end
     local fn=does[action]
     if not fn then return nil end
@@ -1045,17 +1070,18 @@ local function tend(p,who,now)
     if not who or (job and job.berth) or F.aboard(ship,p) then Marker.clear() else Marker.move(x,y,fleet.home) end
     if not who or ship or job or view or vise.gameui.phone.is_open() then return end
     local a,b=F.at(p)
-    if not auto and (now<=nextSpawn or F.distance(a,b,x,y)>=165) then return end
+    local called=bring~=nil and bring.phase=="spawn" -- then she may start further off: that water was just looked at
+    if not auto and (now<=nextSpawn or (not called and F.distance(a,b,x,y)>=165)) then return end
     job={kind=if auto then "wake" else "spawn",background=not auto,limit=now+(if auto then 18 else 10),start=now,p=p,who=who,
         model=model(),x=x,y=y,hd=data.hd,docked=data.docked}
     nextSpawn,auto=now+12,false
 end
 local cookFace
 local labels={quit="Stop",cook="Cook a meal",grill="Grill burgers",drink="Have a drink",locker="Wardrobe",rest="Rest",ski="Launch SeaShark",talk="Talk to captain",hail="Ask captain to sail",sit="Sit down",bench="Sit down",lie="Lie down",stand="Stand up",sleep="Sleep on couch until 07:00",
-    music="Radio on",fish="Take fishing rod",tv="Watch TV",screen="Watch TV",upper="Watch TV",bathroom="Enter washroom",rinse="Rinse off"}
-local PLAIN={sleep=true,ski=true,upper=true,bathroom=true,rinse=true,snooze=true} -- with the simple prompt
+    music="Radio on",fish="Take fishing rod",tv="Watch TV",screen="Watch TV",upper="Watch TV",rinse="Rinse off",freshen="Freshen up"}
+local PLAIN={sleep=true,ski=true,upper=true,rinse=true,snooze=true} -- with the simple prompt
 local holdStart,armed,near
-local sofa,asleep,call,telly={},{},{},{}
+local sofa,asleep,call,telly,hearth={},{},{},{},{}
 -- Alle tv's aan boord: die van het jacht zelf en wat je hebt neergezet.
 local function sets()
     local t={}
@@ -1094,9 +1120,9 @@ local function walking()
     return false
 end
 local function context(p,who,now)
-    local action
-    if who and ship and not F.inVehicle(p) and (F.speed(ship)<(if F.driver(ship) then .85 else ROLL) or captain.sailing()) then
-        if F.aboard(ship,p) then action=I.near(ship,data.id,p) end
+    local action,fire
+    if who and ship and not F.inVehicle(p) and (F.speed(ship)<(if vise.native.handle_valid(F.driver(ship)) then .85 else ROLL) or captain.sailing()) then
+        if F.aboard(ship,p) then action=if Freshen.near(ship,data.id,p) then "freshen" else I.near(ship,data.id,p) end
         -- De vaste bank is weggehaald. Rusten kan daar dan niet, wel op wat er nu staat.
         if data.id=="dibnah" and Berth.couch==false and (action=="sleep" or action=="tv" and (not Berth.screen or Seats.near(ship,p))) then action=nil end
         if action=="tv" or action=="upper" or action=="screen" then action=nil end -- De tv gaat met F (Y), zie watching
@@ -1109,6 +1135,11 @@ local function context(p,who,now)
             end
         end
         if action=="ski" and F.speed(ship)>=0.85 then action=nil end -- Niet afstappen op volle zee
+        if action=="ski" and Berth.gear() then -- vlak bij het duikspul: daar is de knop van het spel zelf
+            local d=I.layout[data.id].dive
+            local u,v=I.relative(ship,p)
+            if d and F.distance(u,v,d[1],d[2])<.8 then action=nil end
+        end
     end
     -- Stoelen werken ook tijdens het varen; opstaan met dezelfde knop.
     local seated=Seats.busy(p)
@@ -1122,6 +1153,7 @@ local function context(p,who,now)
         if d and Berth.gear() and F.distance(u,v,d[1],d[2])<1.1 and math.abs(w-1-d[3])<.7 then s=nil end
         local kitchen
         kitchen,cookFace=cook.near(ship,data.id,p,extra.items)
+        fire=if kitchen then nil else Fire.near(ship,p,now)
         action=if kitchen then kitchen elseif captain.near(p) then "talk" elseif captain.idle(p) then "hail" else s and s.kind.kind
         if not action then action=extra.near(ship,p) end
     end
@@ -1154,6 +1186,11 @@ local function context(p,who,now)
         Actions.show(sofa,"radio",{[5]={Actions.sleep,"Music off"}})
         if vise.input.just_pressed("X") or Actions.pressed(sofa,Actions.sleep) then Actions.clear(sofa) return "silence" end
     end
+    if action=="freshen" and Mirror.ready(ship,now) then fire="mirror" end
+    if fire and now>=quietUntil and not offered and Actions.show(hearth,fire,{[9]={Actions.sleep,if fire=="mirror" then "Use mirror" elseif fire=="light" then "Light fire" else "Put out fire"}}) then
+        free=false
+        if vise.input.just_pressed("X") or Actions.pressed(hearth,Actions.sleep) then Actions.clear(hearth) return fire end
+    else Actions.clear(hearth) end
     if free and Actions.show(call,"captain",{[7]={Actions.sleep,"Talk to captain"}}) then
         if vise.input.just_pressed("X") or Actions.pressed(call,Actions.sleep) then Actions.clear(call) return "talk" end
     elseif not offered then Actions.clear(call) end
@@ -1271,6 +1308,24 @@ local function tick(dt)
             if own and at and ship and Berth.place and near then Berth.place(extra.spot(ship,p,at,now)) end
         end
         extra.radio.hush(TVset.hears(ship,p)) -- de muziek zwijgt waar de tv aan staat
+        Washroom.tick(ship,data and data.id,p,now)
+        Repair.tick(ship,data and data.id,now)
+        Fire.tick(ship,now)
+        do
+            if Party.on() and (Party.ship()~=ship or snooze or (job and job.kind=="sleep" and job.confirmed)) then Party.stop(if Party.ship()~=ship then "another yacht" else "you go to sleep") end
+            local said=Party.tick(p,now)
+            if said then say(said) end
+            extra.wild=Party.on()=="wild"
+        end
+        if Mirror.busy() then
+            local said=Mirror.tick(ship,p,now)
+            if said then say(said) end
+            quietUntil=math.max(quietUntil,now+.6)
+        end
+        if Freshen.busy() then
+            local said=Freshen.tick(ship,p,now,walking())
+            if said then say(said) end
+        end
         local message=extra.tick(p,ship,near,now,snooze~=nil or Seats.bed(p))
         if message then say(message) end
     end
@@ -1302,7 +1357,7 @@ local function tick(dt)
         end
         if not Talk.active() then quietUntil=math.max(quietUntil,now+.6) end
         context(p,nil,now)
-    elseif who and now>=tvRelease and not job and not snooze and not view and not decorating and not vise.gameui.phone.is_open() then
+    elseif who and now>=tvRelease and not job and not snooze and not view and not decorating and not Freshen.busy() and not Mirror.busy() and not vise.gameui.phone.is_open() then
         local shown=watching(p,now)
         if shown then say(shown) end
         local action=context(p,who,now)
@@ -1322,6 +1377,10 @@ local function tick(dt)
             elseif action=="silence" then extra.radio.quiet() message="Music off." quietUntil=now+.5
             elseif action=="music" then message=extra.music(ship,now) quietUntil=now+.5
             elseif action=="fish" then message=extra.fish(p,now) quietUntil=now+2
+            elseif action=="freshen" then Freshen.start(ship,p,now) quietUntil=now+.8
+            elseif action=="mirror" then Mirror.start(ship,p,now) quietUntil=now+.8
+            elseif action=="light" then Fire.light(now) quietUntil=now+.8
+            elseif action=="douse" then Fire.douse() quietUntil=now+.8
             elseif action=="lie" and bedSpot(action,p) then message=begin(action,p,who,now)
             elseif action=="sit" or action=="lie" or action=="bench" then Seats.sit(ship,p,Seats.near(ship,p) or Seats.bench(ship,p,now),now)
             else message=begin(action,p,who,now) end
@@ -1402,7 +1461,13 @@ vise.on_unload(function(reason)
     Talk.stop()
     Actions.clear(sofa)
     Actions.clear(telly)
+    Actions.clear(hearth)
     TVset.stop()
+    pcall(Washroom.clear)
+    pcall(Fire.clear)
+    pcall(Freshen.clear)
+    pcall(Mirror.clear)
+    pcall(Party.clear)
     Seats.clear()
     finish()
     close()
@@ -1418,4 +1483,4 @@ vise.on_unload(function(reason)
         F.release(ski,F.ski)
     end
 end)
-log("1.0.0 loaded")
+log("1.1.0 loaded")
