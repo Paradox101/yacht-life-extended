@@ -45,11 +45,10 @@ A GTA VI story mode mod that gives Jason and Lucia a yacht to live on. Buy one o
 
 | | |
 | --- | --- |
-| ![The three yachts from the side, with the skyline](images/skyline.jpg) | ![The three yachts at sunset](images/sunset.jpg) |
-| ![The sterns at night, with the lights on](images/night.jpg) | ![The aft deck of the Dibnah at night](images/deck-night.jpg) |
-| ![The captain on the bow at night](images/captain-night.jpg) | ![A bed in the saloon at night](images/bedroom-night.jpg) |
-
-![The phone app: trip, places, aboard and buying a yacht](images/phone-app.png)
+| ![A swimwear party on the bow of the Dibnah](images/party-bow.jpg) | ![Guests dancing and sitting on the aft deck](images/party-aft-deck.jpg) |
+| ![A party on every deck, seen from above with a low sun](images/party-sunset.jpg) | ![The Dibnah from the side, with guests aboard](images/party-side.jpg) |
+| ![The three yachts at sunset](images/three-yachts.jpg) | ![The sterns at night, with the lights on](images/night.jpg) |
+| ![The saloon with a bed at dusk, and the captain](images/bedroom.jpg) | ![The phone app: trip, aboard, throwing a party and buying a yacht](images/phone-app.png) |
 
 The furniture in the pictures was placed with the interior editor.
 

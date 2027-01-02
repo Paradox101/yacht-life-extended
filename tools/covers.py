@@ -1,4 +1,4 @@
-# Draws images/cover.jpg and images/features.jpg.  python tools/covers.py <photo for the cover, 16:9>
+# Draws images/cover.jpg and images/features.jpg.  python tools/covers.py <photo for the cover, 16:9> [overview: leaves the cover as it is]
 import math,sys
 import numpy as np
 from PIL import Image,ImageDraw,ImageEnhance,ImageFilter,ImageFont
@@ -33,14 +33,14 @@ f=np.asarray(c).astype(float)/255; f=f+.7*f*(1-f)**3*2
 y=np.mgrid[0:H,0:W][0]; f*=(1-.45*np.clip((y-H*.66)/(H*.2),0,1))[...,None]
 c=Image.fromarray((f.clip(0,1)*255).astype('uint8'))
 c=ImageEnhance.Contrast(ImageEnhance.Color(c).enhance(1.25)).enhance(1.05).filter(ImageFilter.UnsharpMask(2,60,3))
-title(c,762,188,'THREE YACHTS  /  YOUR OWN CAPTAIN  /  LIVE ABOARD').save('images/cover.jpg',quality=92)
+if sys.argv[2:]!=['overview']: title(c,762,188,'THREE YACHTS  /  YOUR OWN CAPTAIN  /  LIVE ABOARD').save('images/cover.jpg',quality=92)
 # The overview.
 y,x=np.mgrid[0:H,0:W]; a=np.asarray(photo.resize((W,H)).filter(ImageFilter.GaussianBlur(7))).astype(float)
 k=.55-.27*np.clip((y-120)/420,0,1); a=a*k[...,None]+np.array([20,10,28])*(1-k[...,None])*.9
 a+=np.array([70,20,44])*np.clip(1-np.hypot((x-W*.92)/900,(y-40)/520),0,1)[...,None]
-im=title(Image.fromarray(a.clip(0,255).astype('uint8')),122,150)
+im=title(Image.fromarray(a.clip(0,255).astype('uint8')),70,150)
 sub=font(48,'SemiBold Condensed'); d=ImageDraw.Draw(im); s='DIBNAH  /  CB69  /  YAKURUNA'
-text(d,(W-76-width(d,s,sub,3),212),s,sub,3,SOFT)
+text(d,(W-76-width(d,s,sub,3),160),s,sub,3,SOFT)
 N=440
 def icon(name):
     i=Image.new('L',(N,N),0); d=ImageDraw.Draw(i); u=N/110; lw=int(7*u)
@@ -57,6 +57,13 @@ def icon(name):
         ring(55,55,33); dot(55,55,10)
         for g in range(0,360,45):
             r=math.radians(g); L(55+8*math.cos(r),55+8*math.sin(r),55+48*math.cos(r),55+48*math.sin(r)); dot(55+47*math.cos(r),55+47*math.sin(r),5)
+    if name=='party':
+        L(55,2,55,24); dot(55,62,38)
+        for q in (-1,0,1):
+            d.arc(B(55-(14 if q else 0),24,55+(14 if q else 0),100),0,360,fill=0,width=int(3.5*u)) if q==1 else None
+            y=62+q*19; L(18,y,92,y,f=0)
+        d.line(B(55,24,55,100),fill=0,width=int(3.5*u))
+        for x,y,z in ((98,18,9),(10,24,7),(104,98,6)): P(x,y-z,x+z*.3,y-z*.3,x+z,y,x+z*.3,y+z*.3,x,y+z,x-z*.3,y+z*.3,x-z,y,x-z*.3,y-z*.3)
     if name=='bed':
         R(4,22,13,94,4); R(4,62,106,82,5); R(97,62,106,94,4); R(19,42,43,58,7); R(48,40,106,58,9)
     if name=='tv':
@@ -72,17 +79,17 @@ def icon(name):
         R(36,44,76,102,9); R(44,28,68,42,4); R(50,16,62,27,3); R(45,58,67,82,4,0)
         for q,r in ((34,18),(20,10),(20,24),(6,4),(6,17),(6,30)): dot(q,r,4)
     return i.resize((110,110),Image.LANCZOS)
-items=[('boat','THREE YACHTS',['Buy them on your','phone, sell them too']),('wheel','YOUR CAPTAIN',['Plans the route, sails','and moors for you']),
+items=[('boat','THREE YACHTS',['Buy them on your','phone, sell them too']),('party','PARTIES',['Up to 30 guests dance, also','under way. Three dress codes']),('wheel','YOUR CAPTAIN',['Plans the route, sails','and moors for you']),
 ('bed','SLEEP ABOARD',['With an alarm, and the','phone and TV in reach']),('tv','TV AND MUSIC',['Watch from the couch,','radio all over the yacht']),
 ('pan','COOK A MEAL',['On the hob or the grill,','it heals you']),('hanger','WARDROBE',['Change your clothes','without going ashore']),
 ('sofa','INTERIOR EDITOR',['Place furniture and','save your layout']),('spray','MOD SHOP',['Colors, trim and the','name on the stern'])]
-head,body=font(50,'Bold Condensed'),font(40,'SemiBold SemiCondensed'); cw=(W-76*2-3*28)/4; ch=244
+head,body=font(50,'Bold Condensed'),font(40,'SemiBold SemiCondensed'); cw=(W-76*2-2*28)/3; ch=206
 for n,(ic,t,ls) in enumerate(items):
-    X=76+(n%4)*(cw+28); Y=356+(n//4)*(ch+24)
+    X=76+(n%3)*(cw+28); Y=276+(n//3)*(ch+20)
     pn=Image.new('L',(W,H),0); ImageDraw.Draw(pn).rounded_rectangle([X,Y,X+cw,Y+ch],radius=14,fill=30); im=Image.composite(Image.new('RGB',(W,H),(255,228,232)),im,pn)
     m=Image.new('L',(W,H),0); m.paste(icon(ic).resize((84,84),Image.LANCZOS),(int(X+22),int(Y+22))); im=Image.composite(grad(Y+22,Y+106),im,m); d=ImageDraw.Draw(im)
     d.text((X+122,Y+64),t,font=head,fill=WHITE,anchor='lm'); assert d.textlength(t,font=head)<cw-130,t
     for j,l in enumerate(ls):
-        d.text((X+24,Y+128+j*48),l,font=body,fill=(230,222,224)); assert d.textlength(l,font=body)<cw-36,l
-text(d,(76,950),'STORY MODE  /  RUNS ON VISE',sub,3,SOFT)
+        d.text((X+24,Y+110+j*44),l,font=body,fill=(230,222,224)); assert d.textlength(l,font=body)<cw-36,l
+text(d,(76,982),'STORY MODE  /  RUNS ON VISE',sub,3,SOFT)
 im.save('images/features.jpg',quality=92)
