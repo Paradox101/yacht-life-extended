@@ -53,7 +53,7 @@ The furniture in the pictures was placed with the interior editor.
 ## Requirements
 
 - GTA VI story mode **1.0.2.1**
-- **VISE Luau**
+- **[VISE Luau](https://github.com/letilav0/VISE/releases)**
 - Optional: **Homestead**, for your homes on the start screen
 - Optional: **Immersive Camping**, which works alongside this mod
 
@@ -65,17 +65,42 @@ The translations have not been checked by native speakers. Corrections are welco
 
 ## Install
 
-1. Back up your save and close the game.
-2. Download the zip from the [latest release](https://github.com/Paradox101/leonida-yachts/releases/latest) and unpack it.
-3. Run the installer with your game folder:
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File install.ps1 -Game "C:\Path\To\Game"
-   ```
-   It copies the scripts to `native\scripts` and puts the files it replaces in `backup\`.
-4. The plugins (`.asi`) are only installed while the game is closed. If the script says it skipped them, close the game and run it again.
-5. Start story mode and open **Leonida Yachts** on your phone.
+1. **Back up your save** and close the game.
+2. **Download** `leonida-yachts-1.0.0.zip` from the [latest release](https://github.com/Paradox101/leonida-yachts/releases/latest) and unpack it.
+3. **Find your VISE folder.** That is the folder with `vise.log` in it.
+   - Tequila Native: the `native` folder inside your game folder.
+   - Other launchers: usually the folder of the program that starts the game.
+   - No `vise.log` anywhere? Install [VISE](https://github.com/letilav0/VISE/releases) and start the game once.
+4. **Copy the `scripts` and `plugins` folders** from the zip into your VISE folder. Merge the folders and replace files if Windows asks. The rest of the zip can stay where it is.
+5. **Start story mode** and open **Leonida Yachts** on your phone.
 
-Already have an earlier version? Install over it: you keep your yacht.
+It should look like this:
+
+```
+Your VISE folder
+├─ vise.log
+├─ plugins
+│  ├─ slaapplek.asi
+│  ├─ yacht-bed.asi
+│  └─ yacht-wardrobe.asi
+└─ scripts
+   ├─ yacht_life.luau
+   ├─ slaapplek.luau
+   ├─ jacht_inrichten.luau, jacht_modshop.luau, jacht_tanken.luau
+   ├─ jacht_meubels, slaapplek_beelden, yacht_sounds
+   └─ lib
+      └─ files that start with yl_, jacht_ and slaapplek_
+```
+
+**Prefer a script?** If your VISE folder is called `native`, as on Tequila Native, `install.ps1` does step 4 for you and keeps a copy of the files it replaces. Open PowerShell in the unpacked folder and use your own game folder, the one that contains `native`:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File install.ps1 -Game "C:\Path\To\Game"
+```
+
+**Update, or coming from Yacht Life: Extended?** Install it the same way, over the old files. You keep your yacht.
+
+**Remove:** close the game and delete the files and folders shown above from `plugins` and `scripts`.
 
 ## Controls
 
@@ -102,8 +127,8 @@ Already have an earlier version? Install over it: you keep your yacht.
 
 ## Not working?
 
-- **No Leonida Yachts on your phone?** Look in `vise.log` for lines with `[Leonida Yachts]`. You should see `1.0.0 loaded` and `phone ready`. If not, run the installer again and check the game folder.
-- **No bed scene, wardrobe or start screen?** These need the `.asi` files in `native\plugins`. Plugins only load when the game starts, so restart it.
+- **No Leonida Yachts on your phone?** Look in `vise.log` for lines with `[Leonida Yachts]`. You should see `1.0.0 loaded` and `phone ready`. If not, the files are in the wrong folder: compare with the overview under [Install](#install).
+- **No bed scene, wardrobe or start screen?** These need the `.asi` files in the `plugins` folder of your VISE folder. Plugins only load when the game starts, so restart it.
 - **The bed or wardrobe does nothing?** Let the yacht lie still first. Under way they are refused.
 - **Two buttons for the same thing?** Remove Yacht Life and Yacht Life: Extended. This mod replaces both.
 - **Found a bug or have an idea?** [Open an issue](https://github.com/Paradox101/leonida-yachts/issues/new/choose) and add the `[Leonida Yachts]` lines from the log.
