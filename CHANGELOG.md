@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1
+
+**Fixed**
+- CB69: the mirror only opened when Immersive Camping was installed too. It now works without it.
+
 ## 1.1.0
 
 **New**

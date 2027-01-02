@@ -6,7 +6,8 @@
    from the person. Answer "yacht_wardrobe_says" {"q":"<what>","r":"<cell>" or "no","s":<state>}, state: 0 not there,
    1 free, 2 in use.
    Only one plugin can look in on the story script. When Immersive Camping is there, its besitz.asi does; it knows the
-   same questions, and they are passed on to it.
+   same questions, and they are passed on to it. When this plugin does, it also tells yacht-mirror.asi: event
+   "yacht_story" asks for the story script's next turn, and "yacht_story_turn" comes during it.
    Adapted from besitz.cpp in Immersive Camping by Zlizz3R (MIT, see licenses/Immersive-Camping.txt).
    For game version 1.0.2.1 only.
    Build: cl /nologo /O2 /MT /LD /I..\slaapplek-src yacht-wardrobe.c /Fe:yacht-wardrobe.asi */
@@ -35,9 +36,10 @@ typedef uint64_t run_t(uint64_t,place_t*,uint32_t,uint64_t*,uint64_t*,uint32_t);
 static const vise_host_api_v1 *host;
 static uint64_t base;
 static run_t *run;                    /* the game's own; NULL when besitz.asi has the place */
-static vise_handle_t hook,sub,passed;
+static vise_handle_t hook,sub,passed,turns;
 static struct { char what[12]; uint64_t in[6]; int n; } job;
 static volatile LONG asked;           /* 1: there is a job */
+static volatile LONG wanted;          /* 1: yacht-mirror.asi waits for a turn */
 static ULONGLONG waiting;             /* passed on, no answer yet: since when */
 
 static int state(uint64_t service){
@@ -104,7 +106,14 @@ static void work(uint64_t vm){
 static uint64_t on_run(uint64_t vm,place_t *where,uint32_t n,uint64_t *cells,uint64_t *answer,uint32_t m){
     static __declspec(thread) int inside;
     uint64_t r=run(vm,where,n,cells,answer,m);
-    if(asked&&!inside){inside=1;work(vm);inside=0;}
+    if((asked||wanted)&&!inside){
+        uint64_t program,service;
+        inside=1;
+        if(asked)work(vm);
+        if(wanted&&find(vm,&program,&service)&&InterlockedExchange(&wanted,0))
+            host->emit_event(host->ctx,SV("yacht_story_turn"),SV("{}"),VISE_EVENT_EMIT_NONE);
+        inside=0;
+    }
     return r;
 }
 /* The text after "key":" up to the next quote. */
@@ -133,6 +142,7 @@ static void VISE_CALL ask(void *u,vise_str_view_t name,vise_str_view_t payload){
     while(job.n<6&&(w=strtok_s(NULL," ",&next))!=NULL)job.in[job.n++]=strtoull(w,NULL,16);
     InterlockedExchange(&asked,1);
 }
+static void VISE_CALL want(void *u,vise_str_view_t name,vise_str_view_t payload){(void)u;(void)name;(void)payload;InterlockedExchange(&wanted,1);}
 /* What besitz.asi answered. It says nothing of the state, but "ready" gives the service itself. */
 static void VISE_CALL heard(void *u,vise_str_view_t name,vise_str_view_t payload){
     char q[16],r[24];
@@ -149,7 +159,7 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1 *api,vise_plugin_info_v1 *info){
     vise_hook_desc_v1 h={sizeof h};
     vise_status_t st;
     if(!info||!vise_host_compatible(api))return VISE_ERR_ABI_MISMATCH;
-    *info=(vise_plugin_info_v1){sizeof(*info),VISE_ABI_MAJOR,VISE_ABI_MINOR,SV("yacht-wardrobe"),SV("1.0.0"),SV("Paradox101")};
+    *info=(vise_plugin_info_v1){sizeof(*info),VISE_ABI_MAJOR,VISE_ABI_MINOR,SV("yacht-wardrobe"),SV("1.1.0"),SV("Paradox101")};
     if((st=api->target_image(api->ctx,&im))!=VISE_OK)return st;
     if(im.build.len!=7||memcmp(im.build.data,"1.0.2.1",7))return VISE_ERR_NOT_SUPPORTED;
     host=api;base=im.base_address;
@@ -158,12 +168,13 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1 *api,vise_plugin_info_v1 *info){
         run=NULL;hook.id=0;
         if(st!=VISE_ERR_ALREADY_REGISTERED)return st;
         if((st=api->subscribe_event(api->ctx,SV("camp_life:wardrobe_says"),heard,NULL,&passed))!=VISE_OK)return st;
-    }
+    } else if(api->subscribe_event(api->ctx,SV("yacht_story"),want,NULL,&turns)!=VISE_OK)turns.id=0;
     return api->subscribe_event(api->ctx,SV("yacht_wardrobe"),ask,NULL,&sub);
 }
 VISE_PLUGIN_SHUTDOWN(const vise_host_api_v1 *api){
     if(vise_handle_valid(sub))api->unsubscribe_event(api->ctx,sub);
     if(vise_handle_valid(passed))api->unsubscribe_event(api->ctx,passed);
+    if(vise_handle_valid(turns))api->unsubscribe_event(api->ctx,turns);
     if(vise_handle_valid(hook))api->unregister_hook(api->ctx,hook);
-    sub.id=passed.id=hook.id=0;
+    sub.id=passed.id=turns.id=hook.id=0;
 }

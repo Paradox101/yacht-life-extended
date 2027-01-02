@@ -68,7 +68,7 @@ The translations have not been checked by native speakers. Corrections are welco
 ## Install
 
 1. **Back up your save** and close the game.
-2. **Download** `leonida-yachts-1.1.0.zip` from the [latest release](https://github.com/Paradox101/leonida-yachts/releases/latest) and unpack it.
+2. **Download** `leonida-yachts-1.1.1.zip` from the [latest release](https://github.com/Paradox101/leonida-yachts/releases/latest) and unpack it.
 3. **Find your VISE folder.** That is the folder with `vise.log` in it.
    - Tequila Native: the `native` folder inside your game folder.
    - Other launchers: usually the folder of the program that starts the game.
@@ -136,7 +136,7 @@ powershell -ExecutionPolicy Bypass -File install.ps1 -Game "C:\Path\To\Game"
 
 ## Not working?
 
-- **No Leonida Yachts on your phone?** Look in `vise.log` for lines with `[Leonida Yachts]`. You should see `1.1.0 loaded` and `phone ready`. If not, the files are in the wrong folder: compare with the overview under [Install](#install).
+- **No Leonida Yachts on your phone?** Look in `vise.log` for lines with `[Leonida Yachts]`. You should see `1.1.1 loaded` and `phone ready`. If not, the files are in the wrong folder: compare with the overview under [Install](#install).
 - **No bed scene, wardrobe, mirror or start screen?** These need the `.asi` files in the `plugins` folder of your VISE folder. Plugins only load when the game starts, so restart it.
 - **The bed or wardrobe does nothing?** Let the yacht lie still first. Under way they are refused.
 - **Two buttons for the same thing?** Remove Yacht Life and Yacht Life: Extended. This mod replaces both.

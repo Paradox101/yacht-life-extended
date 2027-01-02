@@ -36,7 +36,7 @@ typedef struct { uint32_t at,pad; uint64_t program; } place_t;
 typedef struct { uint64_t thread,shared; } story_t;
 static const vise_host_api_v1 *host;
 static uint64_t base;
-static vise_handle_t hook,sub,other;
+static vise_handle_t hook,sub,other,own;
 static uint64_t (*place)(uint64_t,uint64_t,uint64_t,uint64_t);
 static volatile uint64_t person;      /* who stays where they are */
 static volatile LONG stopped;
@@ -218,9 +218,11 @@ static void VISE_CALL ask(void *u,vise_str_view_t name,vise_str_view_t payload){
     if((q=strstr(in,"\"q\":\""))==NULL||(e=strchr(q+=5,'"'))==NULL||e-q>=(ptrdiff_t)sizeof later)return;
     *e=0;
     if(answer(q))return;
-    /* Immersive Camping answers this in the story script's own turn: then it is at hand. */
+    /* Answered in the story script's own turn, when it is at hand: by Immersive Camping when that is there, else by
+       yacht-wardrobe.asi. Only one of the two can look in on that script. */
     strcpy(later,q);since=GetTickCount64();
     host->emit_event(host->ctx,SV("camp_life:wardrobe"),SV("{\"q\":\"ready\"}"),VISE_EVENT_EMIT_NONE);
+    host->emit_event(host->ctx,SV("yacht_story"),SV("{}"),VISE_EVENT_EMIT_NONE);
 }
 static void VISE_CALL turn(void *u,vise_str_view_t name,vise_str_view_t payload){
     char q[208];
@@ -237,19 +239,21 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1 *api,vise_plugin_info_v1 *info){
     vise_hook_desc_v1 h={sizeof h};
     vise_status_t st;
     if(!info||!vise_host_compatible(api))return VISE_ERR_ABI_MISMATCH;
-    *info=(vise_plugin_info_v1){sizeof(*info),VISE_ABI_MAJOR,VISE_ABI_MINOR,SV("yacht-mirror"),SV("0.1.0"),SV("Paradox101")};
+    *info=(vise_plugin_info_v1){sizeof(*info),VISE_ABI_MAJOR,VISE_ABI_MINOR,SV("yacht-mirror"),SV("0.2.0"),SV("Paradox101")};
     if((st=api->target_image(api->ctx,&im))!=VISE_OK)return st;
     if(im.build.len!=7||memcmp(im.build.data,"1.0.2.1",7))return VISE_ERR_NOT_SUPPORTED;
     host=api;base=im.base_address;
     h.target_rva=PLACE;h.detour=(void*)on_place;h.original=(void**)&place;h.expected=first;h.expected_len=sizeof first;
     if(api->register_hook(api->ctx,&h,&hook)!=VISE_OK){place=NULL;hook.id=0;note("[yacht-mirror] nothing holds you in place: you are put back instead");}
     if((st=api->subscribe_event(api->ctx,SV("camp_life:wardrobe_says"),turn,NULL,&other))!=VISE_OK)other.id=0;
+    if(api->subscribe_event(api->ctx,SV("yacht_story_turn"),turn,NULL,&own)!=VISE_OK)own.id=0;
     return api->subscribe_event(api->ctx,SV("yacht_mirror"),ask,NULL,&sub);
 }
 VISE_PLUGIN_SHUTDOWN(const vise_host_api_v1 *api){
     person=0;
     if(vise_handle_valid(sub))api->unsubscribe_event(api->ctx,sub);
     if(vise_handle_valid(other))api->unsubscribe_event(api->ctx,other);
+    if(vise_handle_valid(own))api->unsubscribe_event(api->ctx,own);
     if(vise_handle_valid(hook))api->unregister_hook(api->ctx,hook);
-    sub.id=other.id=hook.id=0;
+    sub.id=other.id=own.id=hook.id=0;
 }
